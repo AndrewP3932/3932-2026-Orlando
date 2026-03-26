@@ -1,0 +1,89 @@
+package frc.robot.commands;
+
+import static edu.wpi.first.units.Units.Degrees;
+import static frc.robot.utilities.Util.logf;
+
+import edu.wpi.first.units.measure.Angle;
+import edu.wpi.first.units.measure.AngularVelocity;
+import edu.wpi.first.wpilibj2.command.Command;
+import frc.robot.subsystems.Agitator.AgitatorSubsystem;
+import frc.robot.subsystems.Indexer.IndexerSubsystem;
+import frc.robot.subsystems.Shooter.PositionSubsystem;
+import frc.robot.subsystems.Shooter.components.FlapSubsystem;
+import frc.robot.subsystems.Shooter.components.FlywheelSubsystem;
+import frc.robot.subsystems.Shooter.components.TurretSubsystem;
+
+public class OldShootCommand extends Command {
+  private final FlywheelSubsystem flywheel;
+  private final TurretSubsystem turret;
+  private final IndexerSubsystem indexer;
+  private final AgitatorSubsystem agitator;
+  private final PositionSubsystem shootData;
+  private final FlapSubsystem flap;
+  private AngularVelocity rpm;
+  private Angle turretAngle;
+
+  /** Creates a new ReplaceMeCommand. */
+  public OldShootCommand(
+      FlywheelSubsystem flywheel,
+      TurretSubsystem turret,
+      IndexerSubsystem index,
+      AgitatorSubsystem agitator,
+      frc.robot.subsystems.Shooter.components.FlapSubsystem m_flap,
+      PositionSubsystem m_positioner) {
+
+    // Use addRequirements() here to declare subsystem dependencies.
+
+    this.flywheel = flywheel;
+    this.turret = turret;
+    this.indexer = index;
+    this.agitator = agitator;
+    this.flap = m_flap;
+    this.shootData = m_positioner;
+  }
+
+  // Called when the command is initially scheduled.
+  @Override
+  public void initialize() {
+    logf("Start Shoot Command");
+    shootData.testMap();
+  }
+
+  // Called every time the scheduler runs while the command is scheduled.
+  @Override
+  public void execute() {
+    if (shootData.isShootValid()) {
+      rpm = shootData.calculateShooterSpeed();
+      turretAngle = shootData.calculateTurretAngleToHub(false);
+      boolean atSpeed = flywheel.isShooterAtSpeed(rpm);
+      Boolean atAngle = turret.isTurretAtAngle(turretAngle);
+      double ang = turretAngle.in(Degrees);
+      if (Math.abs(ang) < 70) {
+        logf("Set Turret angle:%.2f", ang);
+        turret.cmdSetAngle(turretAngle).schedule();
+      }
+      // shooter.setShooterRPM(rpm.in(RPM));
+      if (atSpeed && atAngle) {
+        // indexer.cmdIndex();
+        // gitator.cmdAgitate();
+      }
+    } else if (shootData.isInNeutralZone()) {
+
+    }
+  }
+
+  // Called once the command ends or is interrupted.
+  @Override
+  public void end(boolean interrupted) {
+    logf("Shoot Complete stop all motors interruped:%b", interrupted);
+    flywheel.cmdDisableShooter();
+    indexer.cmdStopIndex();
+    agitator.cmdStopAgitate();
+  }
+
+  // Returns true when the command should end.
+  @Override
+  public boolean isFinished() {
+    return false;
+  }
+}
